@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LGI</title>
+<style>
+body {
+    background:black;
+    color:orange;
+    font-family:Arial;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    height:100vh;
+    margin:0;
+}
+h1 { font-size:60px; text-shadow:0 0 10px orange; }
+h2 { font-size:30px; }
+
+input, button {
+padding:10px;
+margin:5px;
+background:black;
+color:orange;
+border:1px solid orange;
+cursor:pointer;
+}
+
+#results {
+display:flex;
+flex-direction:column;
+margin-top:20px;
+}
+
+.result-item {
+padding:8px;
+border:1px solid orange;
+margin:3px;
+}
+.result-item:hover {
+background:orange;
+color:black;
+}
+
+#popis {
+margin-top:20px;
+display:flex;
+gap:20px;
+}
+
+#popis img {
+max-width:150px;
+border:2px solid orange;
+}
+
+#adminPanel {
+display:none;
+position:fixed;
+top:5%;
+background:black;
+border:2px solid orange;
+padding:20px;
+max-height:90%;
+overflow:auto;
+}
+
+/* 🔥 NEON NAPIS */
+#footerNote {
+position:fixed;
+bottom:40px;
+left:15px;
+font-size:13px;
+color:#ff9900;
+text-shadow:
+0 0 5px #ff9900,
+0 0 10px #ff9900,
+0 0 20px #ff6600,
+0 0 40px #ff6600;
+} </style>
+
+</head>
+<body>
+
+<h1>Vítejte v LGI</h1>
+<h2>Zadejte jméno zaměstnance</h2>
+
+<form id="employeeForm">
+<input type="text" id="employeeName" required>
+<br>
+<input type="submit" value="Potvrdit">
+</form>
+
+<div id="results"></div>
+<div id="popis"></div>
+
+<!-- 🔥 NEON TEXT -->
+
+<div id="footerNote">
+*Webové stránky byly vytvořeny pro humorné účely a nemají v úmyslu nikoho urazit.
+</div>
+
+<div id="adminPanel">
+<h3>Panel Admina</h3>
+<input id="newName" placeholder="Jméno"><br>
+<input id="newPozice" placeholder="Pozice"><br>
+<input id="newPrezdivka" placeholder="Přezdívka"><br>
+<button onclick="addEmployee()">Přidat</button>
+<hr>
+<table>
+<tbody id="employeeTableBody"></tbody>
+</table>
+<hr>
+<button onclick="closeAdminPanel()">Wyjście</button>
+</div>
+
+<script>
+
+function normalizeText(text){
+    return text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+}
+
+let employees = [
+    {name:"Adam Lichucki", pozice:"Provozní technik", prezdivka:"Polsky kokot", photo:""},
+    {name:"Andrzej Wierzchowski", pozice:"Vedoucí výrobního oddělení", prezdivka:"Gargamel", photo:""},
+    {name:"Tomáš Pol", pozice:"AXIS - Planner", prezdivka:"Belmondo", photo:""},
+    {name:"Tomáš Svoboda", pozice:"Provozní manažer", prezdivka:"Ing. Terminátor", photo:""},
+    {name:"Tomáš Velechovský", pozice:"Zástupce manažera kvality", prezdivka:"Gremlin", photo:""}
+];
+
+const form = document.getElementById("employeeForm");
+const resultsDiv = document.getElementById("results");
+const popisDiv = document.getElementById("popis");
+const adminPanel = document.getElementById("adminPanel");
+
+window.onload = () => {
+    adminPanel.style.display = "none";
+    resultsDiv.innerHTML = "";
+    popisDiv.innerHTML = "";
+};
+
+form.addEventListener("submit", e=>{
+    e.preventDefault();
+
+    const input = normalizeText(employeeName.value);
+
+    resultsDiv.innerHTML="";
+    popisDiv.innerHTML="";
+
+    const matches = employees.filter(emp =>
+        normalizeText(emp.name).includes(input)
+    );
+
+    if(matches.length===1){
+        showEmployee(matches[0]);
+    }
+    else if(matches.length>1){
+        matches.forEach(emp=>{
+            const div=document.createElement("div");
+            div.className="result-item";
+            div.textContent=emp.name;
+
+            div.onclick=()=>{
+                showEmployee(emp);
+                resultsDiv.innerHTML="";
+            };
+
+            resultsDiv.appendChild(div);
+        });
+    }
+    else{
+        popisDiv.textContent="Nie znaleziono";
+    }
+
+    form.reset();
+});
+
+function showEmployee(emp){
+    popisDiv.innerHTML = `
+        <div>
+            ${emp.name}<br>
+            Pozice: ${emp.pozice}<br>
+            Přezdívka: ${emp.prezdivka}
+        </div>
+    `;
+
+    if(emp.photo){
+        const img=document.createElement("img");
+        img.src=emp.photo;
+        popisDiv.appendChild(img);
+    }
+}
+
+document.addEventListener("keydown", e=>{
+    if(e.ctrlKey && e.shiftKey && e.key==="A"){
+        if(prompt("Hasło")==="admin123"){
+            adminPanel.style.display="block";
+            renderTable();
+        }
+    }
+});
+
+function renderTable(){
+    employeeTableBody.innerHTML="";
+
+    employees.forEach((emp,i)=>{
+        const tr=document.createElement("tr");
+
+        tr.innerHTML=`
+            <td>${emp.name}</td>
+            <td>
+                <button onclick="deleteEmployee(${i})">X</button><br>
+                <input type="file" onchange="addPhoto(event,${i})"><br>
+                <button onclick="removePhoto(${i})">Usuń zdjęcie</button>
+            </td>
+        `;
+
+        employeeTableBody.appendChild(tr);
+    });
+}
+
+function addEmployee(){
+    employees.push({
+        name:newName.value,
+        pozice:newPozice.value,
+        prezdivka:newPrezdivka.value,
+        photo:""
+    });
+
+    renderTable();
+    saveHTML();
+}
+
+function deleteEmployee(i){
+    employees.splice(i,1);
+    renderTable();
+    saveHTML();
+}
+
+function addPhoto(e,i){
+    const reader=new FileReader();
+
+    reader.onload=ev=>{
+        employees[i].photo=ev.target.result;
+        renderTable();
+        saveHTML();
+    };
+
+    reader.readAsDataURL(e.target.files[0]);
+}
+
+function removePhoto(i){
+    employees[i].photo="";
+    renderTable();
+    saveHTML();
+}
+
+function saveHTML(){
+    let html = document.documentElement.outerHTML;
+
+    html = html.replace(
+        /let employees = \[[\s\S]*?\];/,
+        "let employees = " + JSON.stringify(employees,null,2) + ";"
+    );
+
+    html = html.replace(/<div id="results">[\s\S]*?<\/div>/, '<div id="results"></div>');
+    html = html.replace(/<div id="popis">[\s\S]*?<\/div>/, '<div id="popis"></div>');
+    html = html.replace('display: block;', 'display: none;');
+
+    const blob = new Blob([html], {type:"text/html"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "LGI_updated.html";
+    a.click();
+}
+
+function closeAdminPanel(){
+    adminPanel.style.display="none";
+}
+
+</script>
+
+</body>
+</html>
